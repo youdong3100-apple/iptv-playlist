@@ -1,0 +1,35 @@
+name: Update IPTV playlist
+
+on:
+  schedule:
+    - cron: "0 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Merge and filter sources
+        run: python merge_iptv.py
+
+      - name: Commit updated playlist
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add iptv.m3u
+          if ! git diff --cached --quiet; then
+            git commit -m "chore: update iptv.m3u $(date -u +%Y-%m-%dT%H%MZ)"
+            git push
+          else
+            echo "No changes in playlist"
+          fi
