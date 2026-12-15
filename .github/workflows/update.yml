@@ -1,4 +1,4 @@
-name: Update IPTV playlist
+name: Update IPTV playlist (verified)
 
 on:
   schedule:
@@ -11,6 +11,7 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
 
@@ -19,7 +20,7 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Merge and filter sources
+      - name: Merge, filter and verify streams
         run: python merge_iptv.py
 
       - name: Commit updated playlist
@@ -28,7 +29,8 @@ jobs:
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add iptv.m3u
           if ! git diff --cached --quiet; then
-            git commit -m "chore: update iptv.m3u $(date -u +%Y-%m-%dT%H%MZ)"
+            COUNT=$(grep -m1 '^#VERIFIED count=' iptv.m3u | sed -E 's/.*count=([0-9]+).*/\1/')
+            git commit -m "chore: update iptv.m3u ($COUNT verified streams) $(date -u +%Y-%m-%dT%H%MZ)"
             git push
           else
             echo "No changes in playlist"
